@@ -1,10 +1,11 @@
 {
   "name": "harness-office",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Shows your Claude Code session as a 2D pixel virtual office: Claude walks between department rooms by tool, subagents come and go, cld harness gates stamp verdicts, other sessions appear as coworkers.",
   "types": "./types/index.d.ts",
   "author": {
     "name": "Jolrin-Saram"
   },
-  "homepage": "https://github.com/Jolrin-Saram/harness-office"
+  "homepage": "https://github.com/Jolrin-Saram/harness-office",
+  "license": "MIT"
 }
