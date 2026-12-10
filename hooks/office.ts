@@ -392,3 +392,40 @@ export function receiveMail(r: Run, what: string): Run {
 export function logEvent(r: Run, kind: 'error' | 'abort', what: string): Run {
   return { ...r, log: push(r.log, { kind, skill: what, phase: r.phase ?? 0 }) }
 }
+
+// ---- display text, shared by the pane, the popup and antigravity/server.mjs ----
+export const TONE: Record<Verdict, string> = { continue: 'ok', narrow: 'warn', handoff: 'info', block: 'bad', skip: '' }
+export const VLABEL: Record<Verdict, string> = {
+  continue: '승인', narrow: '조정', handoff: '인계', block: '반려', skip: '생략',
+}
+
+export function entryText(e: Entry): string {
+  const who = JOB[e.skill] ?? e.skill
+  const desk = `${e.phase}단계 ${DEPT[e.phase] ?? ''} ${who}`
+  if (e.kind === 'verdict') return `${desk} [${VLABEL[e.verdict!]}]${e.note ? ` · ${e.note}` : ''}`
+  if (e.kind === 'interrupt') return `인터럽트 · ${who} (컨텍스트 저장)`
+  if (e.kind === 'retry') return '재작업 지시 → 7단계 개발팀으로 서류 반송'
+  if (e.kind === 'run') return '새 작업 시작'
+  if (e.kind === 'compact') return '자동 압축 실행'
+  if (e.kind === 'spawn') return `외부 인력 출근 · ${e.skill}`
+  if (e.kind === 'error') return `업무 차질 · ${e.skill} 실패`
+  if (e.kind === 'abort') return '작업 중단 · 사용자가 멈춤'
+  if (e.kind === 'prompt') return '고객 요청 접수'
+  if (e.kind === 'mail') return `우편 도착 · ${e.skill}`
+  if (e.kind === 'report') return `외부 인력 퇴근 · ${e.skill}${e.note === 'failed' ? ' (중단)' : ''}`
+  return `${desk}에게 검토 요청`
+}
+
+export const entryTone = (e: Entry) =>
+  e.kind === 'error' ? 'bad' : e.kind === 'retry' || e.kind === 'interrupt' || e.kind === 'abort' ? 'warn' : e.verdict ? TONE[e.verdict]
+    : e.kind === 'spawn' || e.kind === 'report' || e.kind === 'prompt' || e.kind === 'mail' ? 'info' : ''
+
+export function headline(r: Run, now: number) {
+  const subs = r.actors.filter(a => a.kind === 'sub' && !a.isDone).length
+  const general = r.station && !isCldMode(r, now)
+  return {
+    title: general ? `일반 근무 · ${STATION_NAME[r.station!]}` : r.phase === null ? '대기 중 · cld 작업 없음' : `${r.phase}단계 · ${PHASES[r.phase] ?? ''}${r.mode ? (r.mode === 'plan' ? ' [계획 모드]' : ' [실행 모드]') : ''}`,
+    sub: `재시도 ${r.retry}회 · 서브에이전트 ${subs}명 · 컨텍스트 ${r.ctx === null ? '—' : `${r.ctx}%`}`,
+    subs,
+  }
+}

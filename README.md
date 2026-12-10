@@ -1,18 +1,19 @@
 # harness-office
 
-A Claude Code mod that turns your session into a 2D pixel virtual office.
+A Claude Code mod and Google Antigravity plugin that turns your session into a 2D pixel virtual office.
 Claude walks between department rooms as it works, subagents come and go through the lobby,
 and the **cld harness** gates stamp their verdicts on each desk.
 
-Claude Code 세션을 2D 픽셀 가상 오피스로 보여 주는 모드예요. Claude가 일하는 대로 부서를 오가고,
+Claude Code 세션(그리고 Antigravity 에이전트)을 2D 픽셀 가상 오피스로 보여 주는 모드예요. Claude가 일하는 대로 부서를 오가고,
 서브에이전트는 로비로 출퇴근하며, cld 하네스의 게이트 판정은 책상마다 결재 도장으로 찍혀요.
 
 ## Install / 설치
 
-From a terminal (터미널):
+From a terminal (터미널), add the marketplace first, then install:
 
 ```
-claude plugin install harness-office --marketplace Jolrin-Saram/harness-office
+claude plugin marketplace add Jolrin-Saram/harness-office
+claude plugin install harness-office@harness-office
 ```
 
 Or inside Claude Code (Claude Code 안에서):
@@ -45,6 +46,28 @@ Update / 업데이트: `claude plugin update harness-office@harness-office`
 The office works without the cld skills too; the phase rooms and stamps only fill in when cld skills run.
 cld 스킬이 없어도 일반 근무 장면은 그대로 동작해요. 단계 방과 도장은 cld 스킬을 쓸 때 채워져요.
 
+## Antigravity
+
+Needs Node.js 22.18 or newer on the PATH (`node --version`). Node.js 22.18 이상이 필요해요.
+
+```
+agy plugin install https://github.com/Jolrin-Saram/harness-office
+```
+
+Without the `agy` CLI (CLI가 없으면): clone the repository into `~/.gemini/config/plugins/harness-office`.
+
+```
+git clone https://github.com/Jolrin-Saram/harness-office ~/.gemini/config/plugins/harness-office
+```
+
+Restart Antigravity, then ask the agent to open the virtual office ("가상 오피스 열어줘"); it calls the `open_office` tool.
+Antigravity를 다시 시작하고 에이전트에게 "가상 오피스 열어줘"라고 하면 팝업이 열려요.
+
+- Hooks (`hooks.json`) follow the agent: requests, file reads, edits, tests, git, commands, web, errors and rest. Reading a `cld-*/SKILL.md` walks it to that gate's desk.
+- The MCP server (`mcp_config.json`) adds `open_office` and `verdict`; the always-on rule (`rules/harness-office.md`) tells the agent to call `verdict` after each cld gate.
+- Claude Code and Antigravity share one popup: whichever is working shows it, and the other one's agent appears as a coworker.
+- Update / 업데이트: `agy plugin install https://github.com/Jolrin-Saram/harness-office` again, or `git pull` in the cloned folder.
+
 ## Platforms / 지원 환경
 
 - Windows: opens as a Microsoft Edge app window (`msedge --app=…`), falling back to the default browser.
@@ -54,7 +77,8 @@ cld 스킬이 없어도 일반 근무 장면은 그대로 동작해요. 단계 �
 ## Files and privacy / 파일과 개인정보
 
 The mod writes only to `~/.claude/cld-office/` on your computer: `office.html`, `state.js` (the scene),
-`owner.txt` (which session the popup shows), `peer-<session>.js` and `peers.json`/`peers.js` (your other sessions).
+`owner.txt` (which session the popup shows), `peer-<session>.js` and `peers.json`/`peers.js` (your other sessions);
+Antigravity adds `ag-run-<conversation>.json` (its office) and `ag-current.txt`. Requests are kept only as a short hash.
 Speech bubbles show a tool name with a file name or the first word of a command, never the full command or file contents.
 Nothing is sent anywhere.
 
@@ -63,7 +87,11 @@ Nothing is sent anywhere.
 ```
 claude plugin validate .
 claude plugin test .
+agy plugin validate .
+node antigravity/check.mjs
 ```
+
+The shared scene logic lives in `hooks/office.ts` and `hooks/scene.ts`; `antigravity/` runs the same files with Node's built-in TypeScript support.
 
 ## License
 

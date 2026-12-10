@@ -1,5 +1,5 @@
 import type { Actor, Run, Station, Verdict } from '../types'
-import { ACTION, DEPT, JOB, PHASES, RH, ROW, VIEW_H, VIEW_W, deskPoint, doorPoint, mailboxPoint, mainPlace, roomRect, staffOf } from './office'
+import { ACTION, DEPT, JOB, PHASES, RH, ROW, VIEW_H, VIEW_W, deskPoint, doorPoint, entryText, entryTone, headline, mailboxPoint, mainPlace, roomRect, staffOf } from './office'
 
 // ---- pixel sprites: one sprite pixel is U drawing units, drawn crisp by the page ----
 const U = 2
@@ -137,7 +137,7 @@ export function actorBody(a: Actor, as?: { name: string; shirt: string }): strin
   const isMain = a.kind === 'main'
   if (a.kind === 'client') return clientBody(a)
   const shirt = as?.shirt ?? (isMain ? '#E07A4F' : SHIRTS[(a.hue - 1 + SHIRTS.length) % SHIRTS.length]!)
-  const name = as?.name ?? (isMain ? '★ Claude' : nameTag(a.label))
+  const name = as?.name ?? (isMain ? `★ ${a.label}` : nameTag(a.label))
   const prop = isMain && a.prop ? `<g class="prop">${PROPS[a.prop]}</g>` : ''
   const skill = a.tool?.startsWith('Skill · ') ? `cld-${a.tool.slice(8)}` : ''
   const say = (skill && ACTION[skill]) || a.tool
@@ -400,4 +400,40 @@ export function flowOf(r: Run): Flow[] {
       return { job: JOB[k] ?? k, act: ACTION[k] ?? '', v: v ? VMARK[v][1] : null, color: v ? VMARK[v][0] : null, on: at === p && r.active === k }
     }),
   }))
+}
+
+// ---- what the popup reads: state.js (the owner's office) and peer-<sid>.js (a coworker); shared with antigravity/server.mjs ----
+export function payloadOf(r: Run, now: number, sid: string, where: string) {
+  const head = headline(r, now)
+  return {
+    v: now,
+    pv: 6, // web/office.html's PV: an open popup older than this reloads itself
+    sid,
+    where,
+    w: VIEW_W,
+    h: VIEW_H,
+    title: head.title,
+    sub: head.sub,
+    ctx: r.ctx,
+    bg: backgroundSvg(r),
+    actors: r.actors.map(a => ({ id: a.id, x: a.x, y: a.y, path: a.path, move: a.move, isDone: a.isDone, busy: !!a.tool, body: actorBody(a) })),
+    fx: fxOf(r),
+    flow: flowOf(r),
+    log: r.log.slice(-5).reverse().map(e => ({ text: entryText(e), tone: entryTone(e) })),
+  }
+}
+
+const PEER_SHIRTS = ['#4F8FE0', '#9B6BE0', '#2FB38A', '#E0609A', '#E0A43A', '#5BC0D8']
+const hashOf = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7)
+
+export function peerOf(r: Run, now: number, sid: string, folder: string) {
+  const main = r.actors.find(a => a.kind === 'main')
+  const h = hashOf(sid)
+  const dx = ((h % 3) - 1) * 9 || 9 // stand beside, not on top of, the popup's own Claude
+  return main ? {
+    sid, at: now, where: `${folder} · ${sid.slice(0, 8)}`,
+    x: main.x + dx, y: main.y, move: main.move, busy: !!main.tool,
+    path: main.path.map(([x, y]) => [x + dx, y]),
+    body: actorBody(main, { name: `☆ ${nameTag(folder)}`, shirt: PEER_SHIRTS[h % PEER_SHIRTS.length]! }),
+  } : { sid, at: now, gone: true }
 }

@@ -3,11 +3,11 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Entry, Run, Station, Verdict } from '../types'
 import {
-  DEPT, EMPTY, JOB, MAIL_KIND, PHASES, STATION_NAME, VERDICTS, VIEW_H, VIEW_W, applyCall, applyVerdict, finishSub,
+  EMPTY, JOB, MAIL_KIND, STATION_NAME, VERDICTS, entryText, headline, applyCall, applyVerdict, finishSub,
   goStation, isCldMode, leaveClient, logEvent, receiveMail, removeSub, setMainTool, skillKey, spawnClient, spawnSub, staffOf,
   stationOf, subTool,
 } from './office'
-import { actorBody, backgroundSvg, flowOf, fxOf, nameTag } from './scene'
+import { payloadOf, peerOf } from './scene'
 
 const PANE = 'cld-office'
 const TITLE = 'CLD 가상 오피스'
@@ -18,32 +18,6 @@ const GLYPH: Record<Verdict, [string, string]> = {
   continue: ['●', 'success'], narrow: ['◐', 'warning'], handoff: ['→', 'suggestion'],
   block: ['■', 'error'], skip: ['○', 'subtle'],
 }
-const TONE: Record<Verdict, string> = { continue: 'ok', narrow: 'warn', handoff: 'info', block: 'bad', skip: '' }
-const VLABEL: Record<Verdict, string> = {
-  continue: '승인', narrow: '조정', handoff: '인계', block: '반려', skip: '생략',
-}
-
-function entryText(e: Entry): string {
-  const who = JOB[e.skill] ?? e.skill
-  const desk = `${e.phase}단계 ${DEPT[e.phase] ?? ''} ${who}`
-  if (e.kind === 'verdict') return `${desk} [${VLABEL[e.verdict!]}]${e.note ? ` · ${e.note}` : ''}`
-  if (e.kind === 'interrupt') return `인터럽트 · ${who} (컨텍스트 저장)`
-  if (e.kind === 'retry') return '재작업 지시 → 7단계 개발팀으로 서류 반송'
-  if (e.kind === 'run') return '새 작업 시작'
-  if (e.kind === 'compact') return '자동 압축 실행'
-  if (e.kind === 'spawn') return `외부 인력 출근 · ${e.skill}`
-  if (e.kind === 'error') return `업무 차질 · ${e.skill} 실패`
-  if (e.kind === 'abort') return '작업 중단 · 사용자가 멈춤'
-  if (e.kind === 'prompt') return '고객 요청 접수'
-  if (e.kind === 'mail') return `우편 도착 · ${e.skill}`
-  if (e.kind === 'report') return `외부 인력 퇴근 · ${e.skill}${e.note === 'failed' ? ' (중단)' : ''}`
-  return `${desk}에게 검토 요청`
-}
-
-const entryTone = (e: Entry) =>
-  e.kind === 'error' ? 'bad' : e.kind === 'retry' || e.kind === 'interrupt' || e.kind === 'abort' ? 'warn' : e.verdict ? TONE[e.verdict]
-    : e.kind === 'spawn' || e.kind === 'report' || e.kind === 'prompt' || e.kind === 'mail' ? 'info' : ''
-
 function toolLabel(tool: string, input: Record<string, unknown>): string {
   if (tool === 'Skill') return `Skill · ${String(input.skill ?? '').split(':').pop()}`
   if (tool === 'Agent') return '위임 중'
@@ -56,16 +30,6 @@ function toolLabel(tool: string, input: Record<string, unknown>): string {
     return word ? `${tool} · ${word.slice(0, 12)}` : tool
   }
   return tool.startsWith('mcp__') ? tool.split('__').pop() ?? tool : tool
-}
-
-function headline(r: Run, now: number) {
-  const subs = r.actors.filter(a => a.kind === 'sub' && !a.isDone).length
-  const general = r.station && !isCldMode(r, now)
-  return {
-    title: general ? `일반 근무 · ${STATION_NAME[r.station!]}` : r.phase === null ? '대기 중 · cld 작업 없음' : `${r.phase}단계 · ${PHASES[r.phase] ?? ''}${r.mode ? (r.mode === 'plan' ? ' [계획 모드]' : ' [실행 모드]') : ''}`,
-    sub: `재시도 ${r.retry}회 · 서브에이전트 ${subs}명 · 컨텍스트 ${r.ctx === null ? '—' : `${r.ctx}%`}`,
-    subs,
-  }
 }
 
 // ---- the popup window reads ~/.claude/cld-office/state.js; module state only throttles writes ----
@@ -105,23 +69,7 @@ async function writeState($: EngineInterface) {
       const r = await read($, run)
       await writePeer($, sid, r).catch(() => {})
       if ((await ownerOf($))?.sid !== sid) continue
-      const head = headline(r, await $.clock.now())
-      const payload = {
-        v: await $.clock.now(),
-        pv: 6, // web/office.html's PV: an open popup older than this reloads itself
-        sid,
-        where: `${(await $.session.cwd()).split(/[\\/]/).filter(Boolean).pop() ?? ''} · ${sid.slice(0, 8)}`,
-        w: VIEW_W,
-        h: VIEW_H,
-        title: head.title,
-        sub: head.sub,
-        ctx: r.ctx,
-        bg: backgroundSvg(r),
-        actors: r.actors.map(a => ({ id: a.id, x: a.x, y: a.y, path: a.path, move: a.move, isDone: a.isDone, busy: !!a.tool, body: actorBody(a) })),
-        fx: fxOf(r),
-        flow: flowOf(r),
-        log: r.log.slice(-5).reverse().map(e => ({ text: entryText(e), tone: entryTone(e) })),
-      }
+      const payload = payloadOf(r, await $.clock.now(), sid, `${(await $.session.cwd()).split(/[\\/]/).filter(Boolean).pop() ?? ''} · ${sid.slice(0, 8)}`)
       await $.fs.write(`${await officeDir($)}/state.js`, `window.__office(${JSON.stringify(payload)})`)
     } while (dirty)
   } finally {
@@ -131,26 +79,15 @@ async function writeState($: EngineInterface) {
 
 // ---- other sessions: each writes peer-<sid>.js with its own Claude as a coworker; peers.json/.js list them ----
 const PEER_TTL_MS = 30 * 60000
-const SHIRT_OF = ['#4F8FE0', '#9B6BE0', '#2FB38A', '#E0609A', '#E0A43A', '#5BC0D8']
 let listedAt = 0
 let listedFor = ''
-
-const hashOf = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7)
 
 async function writePeer($: EngineInterface, sid: string, r: Run) {
   const d = await officeDir($)
   const now = await $.clock.now()
-  const main = r.actors.find(a => a.kind === 'main')
   const folder = (await $.session.cwd()).split(/[\\/]/).filter(Boolean).pop() ?? sid.slice(0, 8)
-  const h = hashOf(sid)
-  const dx = ((h % 3) - 1) * 9 || 9 // stand beside, not on top of, the popup's own Claude
-  const peer = main && {
-    sid, at: now, where: `${folder} · ${sid.slice(0, 8)}`,
-    x: main.x + dx, y: main.y, move: main.move, busy: !!main.tool,
-    path: main.path.map(([x, y]) => [x + dx, y]),
-    body: actorBody(main, { name: `☆ ${nameTag(folder)}`, shirt: SHIRT_OF[h % SHIRT_OF.length]! }),
-  }
-  await $.fs.write(`${d}/peer-${sid}.js`, `window.__peer(${JSON.stringify(peer ?? { sid, at: now, gone: true })})`)
+  const peer = peerOf(r, now, sid, folder)
+  await $.fs.write(`${d}/peer-${sid}.js`, `window.__peer(${JSON.stringify(peer)})`)
   if (listedFor === sid && now - listedAt < 60000) return
   listedAt = now
   listedFor = sid

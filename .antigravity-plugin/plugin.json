@@ -1,0 +1,11 @@
+{
+  "name": "harness-office",
+  "displayName": "CLD Virtual Office",
+  "description": "Shows your Antigravity agent as a 2D pixel virtual office: it walks between desks as it reads, edits, tests and runs commands, and cld harness gates stamp their verdicts.",
+  "version": "0.3.0",
+  "author": { "name": "Jolrin-Saram" },
+  "homepage": "https://github.com/Jolrin-Saram/harness-office",
+  "repository": "https://github.com/Jolrin-Saram/harness-office",
+  "license": "MIT",
+  "keywords": ["visualization", "office", "cld"]
+}
