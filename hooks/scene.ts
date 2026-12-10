@@ -143,7 +143,7 @@ export function actorBody(a: Actor, as?: { name: string; shirt: string }): strin
   const say = (skill && ACTION[skill]) || a.tool
   const folder = isMain ? `<g class="carry"><rect x="6" y="-15" width="8" height="7" fill="#F0C531" stroke="${INK}" stroke-width="1"/><rect x="6" y="-16.5" width="4" height="2" fill="#F0C531" stroke="${INK}" stroke-width="1"/><rect x="7.5" y="-12" width="5" height="1" fill="#FFFDF7"/></g>` : ''
   return (
-    `<title>${esc(as ? `다른 세션의 Claude · ${as.name}` : isMain ? 'Claude (메인)' : `서브에이전트 · ${a.label}`)}${a.tool ? ` · ${esc(a.tool)}` : ''}</title>` +
+    `<title>${esc(as ? `다른 세션의 Claude · ${as.name}` : isMain ? `${a.label} (메인)` : `서브에이전트 · ${a.label}`)}${a.tool ? ` · ${esc(a.tool)}` : ''}</title>` +
     `<rect x="-9" y="-1.5" width="18" height="3" rx="1.5" fill="#000" opacity="0.22"/>` +
     `<g class="b"><g class="spr">${pixels(isMain ? BODY : CAPPED, palette(shirt, isMain ? '#8A3F1C' : '#3A2A2E', SKINS[0]!))}${folder}${prop}</g></g>` +
     plate(name, isMain && !as) +
@@ -407,7 +407,7 @@ export function payloadOf(r: Run, now: number, sid: string, where: string) {
   const head = headline(r, now)
   return {
     v: now,
-    pv: 6, // web/office.html's PV: an open popup older than this reloads itself
+    pv: 7, // web/office.html's PV: an open popup older than this reloads itself
     sid,
     where,
     w: VIEW_W,

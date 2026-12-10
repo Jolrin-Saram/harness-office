@@ -103,7 +103,7 @@
 <script>
 (() => {
   // the mod writes `pv`; a newer page than this one reloads itself
-  const PV = 6;
+  const PV = 7;
   const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NS = 'http://www.w3.org/2000/svg';
   const SPEED = 0.11;
@@ -175,7 +175,8 @@
   }
 
   function apply(s) {
-    if (s.pv && s.pv !== PV) { location.reload(); return; }
+    // Claude Code and Antigravity share this page and may run different versions: reload once per version, then draw
+    if (s.pv && s.pv !== PV && sessionStorage.getItem('ho-pv') !== String(s.pv)) { sessionStorage.setItem('ho-pv', String(s.pv)); location.reload(); return; }
     $('svg').setAttribute('viewBox', `0 0 ${s.w} ${s.h}`);
     for (const id of ['floor', 'shade']) { $(id).setAttribute('width', s.w); $(id).setAttribute('height', s.h); }
     if (s.bg !== lastBg) { $('bg').innerHTML = s.bg; lastBg = s.bg; }
