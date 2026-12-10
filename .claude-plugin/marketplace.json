@@ -1,0 +1,5 @@
+{
+  "name": "harness-office",
+  "owner": { "name": "harness-office" },
+  "plugins": [{ "name": "harness-office", "source": "./" }]
+}
