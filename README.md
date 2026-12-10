@@ -65,7 +65,8 @@ Antigravity를 다시 시작하고 에이전트에게 "가상 오피스 열어�
 
 - Hooks (`hooks.json`) follow the agent: requests, file reads, edits, tests, git, commands, web, errors and rest. Reading a `cld-*/SKILL.md` walks it to that gate's desk.
 - The MCP server (`mcp_config.json`) adds `open_office` and `verdict`; the always-on rule (`rules/harness-office.md`) tells the agent to call `verdict` after each cld gate.
-- Claude Code and Antigravity share one popup: whichever is working shows it, and the other one's agent appears as a coworker.
+- Antigravity has its own office (`~/.gemini/antigravity-office/`, window title "Antigravity 가상 오피스"), apart from Claude Code's. Several Antigravity conversations share it as coworkers.
+  Antigravity 오피스는 Claude Code 오피스와 완전히 분리된 별도 창이에요.
 - Update / 업데이트: `agy plugin install https://github.com/Jolrin-Saram/harness-office` again, or `git pull` in the cloned folder.
 
 ## Platforms / 지원 환경
@@ -78,7 +79,7 @@ Antigravity를 다시 시작하고 에이전트에게 "가상 오피스 열어�
 
 The mod writes only to `~/.claude/cld-office/` on your computer: `office.html`, `state.js` (the scene),
 `owner.txt` (which session the popup shows), `peer-<session>.js` and `peers.json`/`peers.js` (your other sessions);
-Antigravity adds `ag-run-<conversation>.json` (its office) and `ag-current.txt`. Requests are kept only as a short hash.
+Antigravity writes the same kind of files to `~/.gemini/antigravity-office/`, plus `ag-run-<conversation>.json` and `ag-current.txt`. Requests are kept only as a short hash.
 Speech bubbles show a tool name with a file name or the first word of a command, never the full command or file contents.
 Nothing is sent anywhere.
 

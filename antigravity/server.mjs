@@ -14,7 +14,7 @@ const VERSION = JSON.parse(readFileSync(join(ROOT, '.claude-plugin/plugin.json')
 function openWindow() {
   const page = join(DIR, 'office.html')
   mkdirSync(DIR, { recursive: true })
-  writeFileSync(page, readFileSync(join(ROOT, 'web/office.html')))
+  writeFileSync(page, readFileSync(join(ROOT, 'web/office.html'), 'utf8').replace('<title>CLD 가상 오피스</title>', '<title>Antigravity 가상 오피스</title>'))
   save(load(), { claim: true })
   const url = pathToFileURL(page).href
   const ok = argv => spawnSync(argv[0], argv.slice(1), { stdio: 'ignore', timeout: 15000 }).status === 0

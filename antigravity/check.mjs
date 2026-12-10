@@ -1,7 +1,7 @@
 // Self-check for the Antigravity side: node antigravity/check.mjs
 // Runs hook.mjs and server.mjs as Antigravity would, against a throwaway home folder.
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const home = mkdtempSync(join(tmpdir(), 'ho-check-'))
 const env = { ...process.env, USERPROFILE: home, HOME: home }
-const office = join(home, '.claude', 'cld-office')
+const office = join(home, '.gemini', 'antigravity-office')
 let failed = 0
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failed++ }
 const state = () => JSON.parse(readFileSync(join(office, 'state.js'), 'utf8').replace(/^window\.__office\(|\)$/g, ''))
@@ -61,7 +61,8 @@ check(s.log[0].text.includes('[반려] · dup code'), `stamp logged: ${s.log[0].
 
 hook({ hookEventName: 'Stop', terminationReason: 'NO_TOOL_CALL' })
 check(JSON.stringify(state().actors).includes('휴식 중'), 'stop sends the agent to rest')
-check(readFileSync(join(office, 'peers.js'), 'utf8').includes('ag-conv-123'), 'listed as a coworker for other sessions')
+check(readFileSync(join(office, 'peers.js'), 'utf8').includes('ag-conv-123'), 'listed as a coworker for other Antigravity conversations')
+check(!existsSync(join(home, '.claude')), 'nothing written to the Claude Code office')
 
 rmSync(home, { recursive: true, force: true })
 console.log(failed ? `${failed} failed` : 'all passed')

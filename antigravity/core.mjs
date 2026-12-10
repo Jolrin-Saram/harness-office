@@ -26,8 +26,8 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const office = await import(pathToFileURL(join(ROOT, 'hooks/office.ts')).href)
 const { payloadOf, peerOf } = await import(pathToFileURL(join(ROOT, 'hooks/scene.ts')).href)
 
-// shared with the Claude Code mod: one popup, the other app's agent shows as a coworker
-export const DIR = join(homedir(), '.claude', 'cld-office')
+// its own office, apart from the Claude Code mod's ~/.claude/cld-office: own popup, owner and coworker list
+export const DIR = join(homedir(), '.gemini', 'antigravity-office')
 const HOLD_MS = 20000
 const PEER_TTL_MS = 30 * 60000
 
